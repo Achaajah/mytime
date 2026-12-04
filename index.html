@@ -80,6 +80,7 @@ body.sharing #shareview{display:block}
 .sh h1{font-size:26px;margin:0}
 .sh a{color:var(--gd)}
 @media(max-width:860px){#shareview{padding:18px 16px 60px}body{flex-direction:column}aside{width:auto;height:auto;position:static;border:0;padding:14px 16px 0}nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav button{width:auto;white-space:nowrap}.who{margin-bottom:10px}main{padding:14px 16px 60px}.two{grid-template-columns:1fr}.hero h2{font-size:24px}}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px;margin-bottom:10px}.tg b{font-weight:500}.tg span{color:var(--mute);font-size:13px}.tg i{font-style:normal;transition:transform .2s}.tg[aria-expanded=true] i{transform:rotate(180deg)}
 .hbw{max-height:460px;overflow-y:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
 .hb th{position:sticky;top:0;background:#fff;z-index:1;font-size:13px;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:bottom}
 .hb td{padding:5px 6px}.hb td:first-child,.hb th:first-child{white-space:nowrap;padding-left:14px;text-align:left}
@@ -250,9 +251,10 @@ function renderHabits(){
   const rows = days.map(d=>{ const dt=new Date(d+'T00:00');
     return `<tr class="${d===today?'tdy':d>today?'fut':''}"><td>${+d.slice(8)} ${DAYS[(dt.getDay()+6)%7]}</td>${S.habits.map(h=>`<td><input type="checkbox" data-h="${h.id}" data-d="${d}" ${set.has(h.id+'|'+d)?'checked':''} ${S.edit?'':'disabled'} aria-label="${esc(h.name)} ${d}"></td>`).join('')}</tr>`; }).join('');
   const foot = `<tfoot><tr><td>Total</td>${S.habits.map(h=>`<td>${cnt(h)}/${elapsed(S.month)}</td>`).join('')}</tr></tfoot>`;
-  $('habits').innerHTML = `<div class="hbw"><table class="hb"><thead><tr><th>Tanggal</th>${head}</tr></thead><tbody>${rows}</tbody>${foot}</table></div>
-    <p class="sub" style="margin-top:14px">${mlab(S.month).long}: ${tot} checklist dilakukan${max?' dari '+max+' sampai hari ini ('+Math.round(tot/max*100)+'%)':' (bulan ini belum dimulai)'}.</p>`;
-  const w = $('habits').querySelector('.hbw'), t = w.querySelector('tr.tdy'); if (t) w.scrollTop = Math.max(0, t.offsetTop - 120);
+  const pct = max?Math.round(tot/max*100)+'%':'–', op = !!S.habOpen;
+  $('habits').innerHTML = `<button class="tg" data-tog="hab" aria-expanded="${op}"><div><b>${mlab(S.month).long}</b><br><span>${tot} checklist sampai hari ini · ${pct}</span></div><i>▾</i></button>` +
+    (op ? `<div class="hbw"><table class="hb"><thead><tr><th>Tanggal</th>${head}</tr></thead><tbody>${rows}</tbody>${foot}</table></div>` : '');
+  const w = $('habits').querySelector('.hbw'), t = w && w.querySelector('tr.tdy'); if (t) w.scrollTop = Math.max(0, t.offsetTop - 120);
 }
 function renderRecap(){
   const ms = monthList(), hc = S.habits.length;
@@ -337,7 +339,8 @@ function shareDialog(){
 // ===== Event =====
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.view) { S.view = b.dataset.view; render(); }
+  if (b.dataset.tog==='hab') { S.habOpen = !S.habOpen; renderHabits(); }
+  else if (b.dataset.view) { S.view = b.dataset.view; render(); }
   else if (b.dataset.m) { S.month = b.dataset.m; S.view = 'plan'; render(); }
   else if (b.dataset.ext) { if (+b.dataset.ext<0) S.from = addM(S.from,-6); else S.to = addM(S.to,6); render(); }
   else if (b.dataset.mode) { S.edit = b.dataset.mode==='edit'; render(); }
