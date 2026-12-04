@@ -253,7 +253,7 @@ function renderAgenda(){
 
 function renderClasses(){
   const el = $('classes');
-  if (S.clsErr) { el.innerHTML = '<div class="empty">Tabel jadwal kuliah belum dibuat di Supabase. Jalankan SQL dari panduan dulu.</div>'; return; }
+  if (S.clsErr) { el.innerHTML = '<div class="empty">Tambah Terlebih Dahulu Jadwal Yang sudah kamu dapat.</div>'; return; }
   if (!S.classes.length) { el.innerHTML = `<div class="empty">Belum ada jadwal kuliah. ${S.edit?'Klik “Tambah mata kuliah”.':''}</div>`; return; }
   const td = DAYF[(new Date().getDay()+6)%7];
   el.innerHTML = DAYF.map(d=>{
