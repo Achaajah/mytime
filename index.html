@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MY TIME · Ruang Tumbuh Rie</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--g:#b6c21f;--gd:#5a6409;--soft:#eef3c9;--bg:#fbfcf3;--ink:#232617;--mute:#6b6f58;--line:#e3e6cf;--red:#c0392b;--redbg:#fbe4df;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:Outfit,system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+aside{width:230px;border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh;flex:none;overflow-y:auto}
+.brand{font-size:20px;font-weight:500;margin-bottom:18px}
+.who{font-size:13px;margin-bottom:22px;color:var(--mute)}
+nav button{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;padding:10px 14px;border-radius:999px;margin-bottom:6px;font-size:14px}
+nav button.more{color:var(--mute);font-size:13px;border:1px dashed var(--line)}
+nav button.on{background:var(--soft);border-color:var(--g);font-weight:500}
+main{flex:1;min-width:0;padding:22px 34px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:26px;font-weight:400;margin:0}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font-size:14px}
+.pill.pri{background:var(--g);border-color:var(--g);font-weight:500}
+.seg{display:flex;background:var(--soft);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;padding:7px 14px;font-size:14px}
+.seg .on{background:var(--g);font-weight:500}
+.hero{background:linear-gradient(120deg,var(--soft),#dfe89a);border-radius:20px;padding:26px 30px;margin-bottom:18px}
+.hero small{color:var(--gd);font-size:13px}
+.hero h2{font-size:30px;font-weight:400;margin:6px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:30px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stat b{display:block;font-size:34px;font-weight:400;margin:4px 0}
+.stat span{font-size:13px;color:var(--mute)}
+h3.sec{font-size:20px;font-weight:500;margin:0 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.tools select,.tools input{border:1px solid var(--line);border-radius:999px;padding:9px 14px;background:#fff;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:34px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.chip{background:var(--soft);border-radius:999px;padding:4px 12px;font-size:12px}
+.card h4{font-size:16px;font-weight:500;margin:0 0 12px}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:10px}
+.h{background:var(--soft);border-radius:999px;padding:2px 10px;color:var(--ink)}
+.h.u{background:var(--redbg);color:var(--red)}
+.st{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:8px}
+.st select{border:0;background:var(--soft);border-radius:999px;padding:5px 10px;font-size:13px}
+.badge{background:var(--soft);border-radius:999px;padding:4px 12px}
+.prog{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:10px}
+.prog i{display:block;height:100%;background:var(--g)}
+.note{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.ic{border:1px solid var(--line);background:#fff;border-radius:50%;width:32px;height:32px}
+.empty{background:var(--soft);border-radius:14px;padding:24px;grid-column:1/-1;text-align:center;color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.ag{display:flex;gap:14px;background:#fbfbdc;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.ag .d{font-size:22px;min-width:34px;text-align:center}
+.ag .d small{display:block;font-size:11px;color:var(--mute)}
+.ag h4{margin:0 0 4px;font-size:15px;font-weight:500}
+.ag p{margin:0;font-size:13px;color:var(--mute)}
+.hb{width:100%;border-collapse:collapse;font-size:13px}
+.hb th{font-weight:400;color:var(--mute);padding:4px}
+.hb td{padding:6px 4px;border-top:1px solid var(--line);text-align:center}
+.hb td:first-child{text-align:left;font-size:14px}
+.hb input{width:20px;height:20px;accent-color:var(--gd)}
+dialog{border:0;border-radius:18px;padding:24px;width:min(460px,94vw);box-shadow:0 20px 60px #0003}
+dialog::backdrop{background:#2326178a}
+dialog h3{margin:0 0 14px;font-weight:500}
+dialog label{display:block;font-size:13px;color:var(--mute);margin-bottom:12px}
+dialog label>*:not(span){display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.row .del{margin-right:auto;color:var(--red)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;display:none}
+@media(max-width:860px){body{flex-direction:column}aside{width:auto;height:auto;position:static;border:0;padding:14px 16px 0}nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav button{width:auto;white-space:nowrap}.who{margin-bottom:10px}main{padding:14px 16px 60px}.two{grid-template-columns:1fr}.hero h2{font-size:24px}}
+@media(prefers-reduced-motion:no-preference){.prog i{transition:width .4s}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">MY TIME</div>
+  <div class="who">Ruang Tumbuh Rie<br>Kadiv Infokom HIMTIKA</div>
+  <nav id="nav" aria-label="Pilih bulan"></nav>
+</aside>
+<main>
+  <header>
+    <h1>Planner Bulanan</h1>
+    <div class="bar" id="bar"></div>
+  </header>
+  <section class="hero"><small>Ruang Tumbuh · Semester 4</small><h2 id="ht"></h2><div id="hs"></div></section>
+  <section class="stats" id="stats"></section>
+  <h3 class="sec">Daftar Tugas &amp; Deadline</h3>
+  <p class="sub" id="tsub"></p>
+  <div class="tools">
+    <select id="fc" aria-label="Kategori"></select>
+    <select id="fs" aria-label="Status"></select>
+    <input id="q" type="search" placeholder="Cari tugas" aria-label="Cari tugas">
+    <button class="pill pri" id="addT" hidden>+ Tambah tugas</button>
+  </div>
+  <div class="grid" id="tasks"></div>
+  <div class="two">
+    <section>
+      <h3 class="sec">Jadwal Kegiatan, Rapat &amp; Quality Time</h3>
+      <p class="sub">Tanggung jawab jalan, waktu pribadi tetap ada.</p>
+      <button class="pill pri" id="addA" hidden style="margin-bottom:14px">+ Tambah agenda</button>
+      <div id="agenda"></div>
+    </section>
+    <section>
+      <h3 class="sec">Checklist Habit &amp; Self-Care</h3>
+      <p class="sub">Konsisten, bukan harus sempurna.</p>
+      <button class="pill pri" id="addH" hidden style="margin-bottom:14px">+ Tambah habit</button>
+      <div id="habits"></div>
+    </section>
+  </div>
+</main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+// ====== ISI DUA BARIS INI (lihat PANDUAN.md) ======
+const SB_URL = 'https://ubfwgrsfrfkhdocllwje.supabase.co';
+const SB_KEY = 'sb_publishable_3pagy-k4PBKxRlc1S2EZcg_zFkBYu6a';
+// ==================================================
+
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const MN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const MS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const addM = (k,n) => { const [y,m]=k.split('-').map(Number); const d=new Date(y,m-1+n,1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
+const mlab = k => { const [y,m]=k.split('-').map(Number); return {short:MS[m-1]+' '+y, long:MN[m-1]}; };
+const monthList = () => { const o=[]; for(let k=S.from;k<=S.to;k=addM(k,1)) o.push(k); return o; };
+const CATS = ['Kuliah (Kelompok)','Kuliah (Individu)','HIMTIKA X','Proyek Pribadi'];
+const STAT = ['Belum Mulai','Lagi Dikerjain','Selesai','Tertunda'];
+const DAYS = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+const S = {from:'2026-12',to:'2027-06',tasks:[],agenda:[],habits:[],logs:[],month:'2026-12',edit:false,user:null,fc:'',fs:'active',q:''};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today = ymd(new Date());
+const dleft = due => Math.round((new Date(due+'T00:00')-new Date(today+'T00:00'))/864e5);
+const fmt = d => { const [y,m,dd]=d.split('-'); return +dd+' '+MS[+m-1]+' '+y; };
+function fit(){ const ks=[...S.tasks.map(t=>t.due),...S.agenda.map(a=>a.day)].map(d=>d.slice(0,7)); ks.push(today.slice(0,7)); for(const k of ks){ if(k<S.from)S.from=k; if(k>S.to)S.to=k; } }
+const toast = t => { const e=$('toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',2600); };
+const fail = (e, msg) => { console.error(e); toast(msg || 'Gagal menyimpan. Coba lagi.'); };
+
+async function load(){
+  const [t,a,h,l] = await Promise.all([
+    sb.from('tasks').select('*').order('due'),
+    sb.from('agenda').select('*').order('day').order('time'),
+    sb.from('habits').select('*').order('sort'),
+    sb.from('habit_logs').select('*')]);
+  if (t.error || a.error || h.error || l.error) { toast('Data belum bisa dimuat. Cek URL dan key Supabase.'); return; }
+  S.tasks=t.data; S.agenda=a.data; S.habits=h.data; S.logs=l.data; fit(); render();
+}
+
+function monthTasks(){ return S.tasks.filter(t=>t.due.startsWith(S.month)); }
+
+function render(){
+  $('nav').innerHTML = '<button class="more" data-ext="-6">↑ Bulan sebelumnya</button>' + monthList().map(k=>`<button data-m="${k}" class="${k===S.month?'on':''}">${mlab(k).short}</button>`).join('') + '<button class="more" data-ext="6">↓ Bulan berikutnya</button>';
+  $('addT').hidden = $('addA').hidden = $('addH').hidden = !S.edit;
+  $('bar').innerHTML =
+    (S.user ? `<div class="seg"><button data-mode="view" class="${S.edit?'':'on'}">Mode Lihat</button><button data-mode="edit" class="${S.edit?'on':''}">Mode Edit</button></div>`
+            : `<button class="pill" data-act="login">Masuk</button>`) +
+    (S.user ? `<button class="pill pri" data-act="share">Bagikan</button><button class="pill" data-act="logout">Keluar</button>` : '');
+  const all = monthTasks();
+  $('ht').textContent = mlab(S.month).long+', mulai dengan niat baik';
+  $('hs').textContent = S.edit ? 'Rapikan yang lama, siapkan langkah baru.' : 'Tampilan publik · Hanya Rie yang dapat mengubah planner ini.';
+  const urgent = all.filter(t=>t.status!=='Selesai' && dleft(t.due)>=0 && dleft(t.due)<=3).length;
+  const doing = all.filter(t=>t.status==='Lagi Dikerjain').length;
+  const done = all.filter(t=>t.status==='Selesai').length;
+  $('stats').innerHTML = [['Total Tugas',all.length,'Bulan ini'],['Mendesak (H ≤ 3)',urgent,'Butuh perhatianmu'],['Sedang Dikerjakan',doing,(all.length-doing-done)+' tugas belum mulai'],['Sudah Selesai',done,'Sudah dituntaskan'],['Total Agenda',S.agenda.filter(a=>a.day.startsWith(S.month)).length,'Bulan ini']]
+    .map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b><span>${s[2]}</span></div>`).join('');
+  renderTasks(all); renderAgenda(); renderHabits();
+}
+
+function renderTasks(all){
+  $('fc').innerHTML = '<option value="">Semua kategori</option>'+CATS.map(c=>`<option ${S.fc===c?'selected':''}>${esc(c)}</option>`).join('');
+  $('fs').innerHTML = [['active','Tugas aktif'],['','Semua status'],...STAT.map(s=>[s,s])].map(o=>`<option value="${o[0]}" ${S.fs===o[0]?'selected':''}>${o[1]}</option>`).join('');
+  const q = S.q.toLowerCase();
+  const list = all.filter(t => (!S.fc||t.category===S.fc) && (S.fs==='active' ? t.status!=='Selesai' : !S.fs||t.status===S.fs) && (!q||(t.name+' '+t.note).toLowerCase().includes(q)));
+  $('tsub').textContent = all.length+' tugas · '+all.filter(t=>t.status==='Lagi Dikerjain').length+' dikerjakan · '+all.filter(t=>t.status==='Belum Mulai').length+' belum mulai';
+  $('tasks').innerHTML = list.length ? list.map(t=>{
+    const d = dleft(t.due), hl = d>=0 ? 'H−'+d : 'Lewat '+(-d)+' hari';
+    return `<article class="card"><div class="top"><span class="chip">${esc(t.category)}</span>${S.edit?`<button class="ic" data-et="${t.id}" aria-label="Edit tugas">✎</button>`:''}</div>
+    <h4>${esc(t.name)}</h4>
+    <div class="meta"><span>${fmt(t.due)}</span><span class="h ${d<=3&&t.status!=='Selesai'?'u':''}">${hl}</span></div>
+    <div class="st">${S.edit?`<select data-st="${t.id}" aria-label="Status">${STAT.map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select>`:`<span class="badge">${esc(t.status)}</span>`}<span>${t.progress}%</span></div>
+    <div class="prog"><i style="width:${t.progress}%"></i></div>
+    <div class="note">${esc(t.note)}</div></article>`;
+  }).join('') : `<div class="empty">${all.length?'Tidak ada tugas yang cocok dengan filter.':'Belum ada tugas bulan ini. Ruang baru untuk rencana yang baik.'}</div>`;
+}
+
+function renderAgenda(){
+  const l = S.agenda.filter(a=>a.day.startsWith(S.month));
+  $('agenda').innerHTML = l.length ? l.map(a=>{
+    const dt = new Date(a.day+'T00:00');
+    return `<div class="ag"><div class="d">${dt.getDate()}<small>${DAYS[(dt.getDay()+6)%7]}</small></div>
+    <div style="flex:1"><h4>${esc(a.title)}</h4><p>${esc(a.kind)} · ${esc(a.priority)}${a.time?' · '+esc(a.time):''}${a.place?' · '+esc(a.place):''}</p></div>
+    ${S.edit?`<button class="ic" data-ea="${a.id}" aria-label="Edit agenda">✎</button>`:(a.done?'<span class="badge">Selesai</span>':'')}</div>`;
+  }).join('') : '<div class="empty">Belum ada agenda bulan ini.</div>';
+}
+
+function weekDays(){
+  const n = new Date(), mon = new Date(n); mon.setDate(n.getDate()-((n.getDay()+6)%7));
+  return DAYS.map((_,i)=>{ const d=new Date(mon); d.setDate(mon.getDate()+i); return ymd(d); });
+}
+function renderHabits(){
+  if (!S.habits.length) { $('habits').innerHTML = `<div class="empty">Belum ada habit. ${S.edit?'Klik “Tambah habit” untuk mulai.':'Rie belum menambahkan habit.'}</div>`; return; }
+  const wk = weekDays(), set = new Set(S.logs.map(l=>l.habit_id+'|'+l.day));
+  let tot = 0;
+  const rows = S.habits.map(h=>{
+    const c = wk.filter(d=>set.has(h.id+'|'+d)).length; tot += c;
+    return `<tr><td>${esc(h.name)}${S.edit?` <button class="ic" style="width:26px;height:26px;margin-left:6px" data-eh="${h.id}" aria-label="Edit habit">✎</button>`:''}</td>${wk.map(d=>`<td><input type="checkbox" data-h="${h.id}" data-d="${d}" ${set.has(h.id+'|'+d)?'checked':''} ${S.edit?'':'disabled'} aria-label="${esc(h.name)} ${d}"></td>`).join('')}<td>${c}/7</td></tr>`;
+  }).join('');
+  const max = S.habits.length*7;
+  $('habits').innerHTML = `<div style="overflow-x:auto"><table class="hb"><tr><th></th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>Total</th></tr>${rows}</table></div>
+    <p class="sub" style="margin-top:14px">Minggu ini: ${tot} dari ${max} checklist dilakukan${max?' ('+Math.round(tot/max*100)+'%)':''}.</p>`;
+}
+
+// ===== Form dialog generik =====
+function form(title, fields, vals, onSave, onDel){
+  const d = $('dlg');
+  d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${fields.map(f=>{
+    const v = vals[f.k] ?? '';
+    const inp = f.opts ? `<select name="${f.k}">${f.opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`
+      : f.type==='range' ? `<input name="${f.k}" type="range" min="0" max="100" step="5" value="${v||0}">`
+      : f.type==='area' ? `<textarea name="${f.k}" rows="2">${esc(v)}</textarea>`
+      : `<input name="${f.k}" type="${f.type||'text'}" value="${esc(v)}" ${f.req?'required':''}>`;
+    return `<label><span>${esc(f.l)}</span>${inp}</label>`;}).join('')}
+    <div class="row">${onDel?'<button type="button" class="pill del" id="fdel">Hapus</button>':''}<button type="button" class="pill" id="fno">Batal</button><button class="pill pri">Simpan</button></div></form>`;
+  const f = d.querySelector('form');
+  f.onsubmit = async e => { e.preventDefault(); const o = Object.fromEntries(new FormData(f)); try { await onSave(o); d.close(); await load(); toast('Tersimpan'); } catch(err){ fail(err); } };
+  $('fno').onclick = () => d.close();
+  if (onDel) $('fdel').onclick = async () => { if(!confirm('Hapus item ini? Tidak bisa dibatalkan.')) return; try { await onDel(); d.close(); await load(); toast('Terhapus'); } catch(err){ fail(err); } };
+  d.showModal();
+}
+const must = r => { if (r.error) throw r.error; };
+
+function taskForm(t){
+  const base = t || {category:CATS[0],status:STAT[0],progress:0,due:S.month+'-01'};
+  form(t?'Edit tugas':'Tambah tugas',
+    [{k:'category',l:'Kategori',opts:CATS},{k:'name',l:'Nama tugas',req:1},{k:'due',l:'Tenggat',type:'date',req:1},{k:'status',l:'Status',opts:STAT},{k:'progress',l:'Progres',type:'range'},{k:'note',l:'Catatan / link',type:'area'}],
+    base,
+    async o => { o.progress=+o.progress; must(t ? await sb.from('tasks').update(o).eq('id',t.id) : await sb.from('tasks').insert(o)); },
+    t ? async () => must(await sb.from('tasks').delete().eq('id',t.id)) : null);
+}
+function agendaForm(a){
+  const base = a || {kind:'Jadwal Kuliah / Ujian',priority:'Sedang',day:S.month+'-01'};
+  form(a?'Edit agenda':'Tambah agenda',
+    [{k:'kind',l:'Jenis',opts:['Jadwal Kuliah / Ujian','Rapat / Organisasi','Quality Time','Lainnya']},{k:'title',l:'Judul',req:1},{k:'day',l:'Tanggal',type:'date',req:1},{k:'time',l:'Jam'},{k:'place',l:'Tempat / link'},{k:'priority',l:'Prioritas',opts:['Tinggi','Sedang','Rendah']}],
+    base,
+    async o => { must(a ? await sb.from('agenda').update(o).eq('id',a.id) : await sb.from('agenda').insert(o)); },
+    a ? async () => must(await sb.from('agenda').delete().eq('id',a.id)) : null);
+}
+function habitForm(h){
+  form(h?'Edit habit':'Tambah habit', [{k:'name',l:'Nama habit',req:1}], h || {},
+    async o => { must(h ? await sb.from('habits').update({name:o.name}).eq('id',h.id)
+      : await sb.from('habits').insert({name:o.name, sort:S.habits.length ? Math.max(...S.habits.map(x=>x.sort))+1 : 1})); },
+    h ? async () => must(await sb.from('habits').delete().eq('id',h.id)) : null);
+}
+function loginForm(){
+  form('Masuk', [{k:'email',l:'Email',type:'email',req:1},{k:'password',l:'Password',type:'password',req:1}], {},
+    async o => { must(await sb.auth.signInWithPassword(o)); });
+}
+
+// ===== Event =====
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.m) { S.month = b.dataset.m; render(); }
+  else if (b.dataset.ext) { if (+b.dataset.ext<0) S.from = addM(S.from,-6); else S.to = addM(S.to,6); render(); }
+  else if (b.dataset.mode) { S.edit = b.dataset.mode==='edit'; render(); }
+  else if (b.dataset.et) taskForm(S.tasks.find(t=>t.id===b.dataset.et));
+  else if (b.dataset.ea) agendaForm(S.agenda.find(a=>a.id===b.dataset.ea));
+  else if (b.id==='addT') taskForm();
+  else if (b.id==='addA') agendaForm();
+  else if (b.id==='addH') habitForm();
+  else if (b.dataset.eh) habitForm(S.habits.find(h=>h.id===b.dataset.eh));
+  else if (b.dataset.act==='login') loginForm();
+  else if (b.dataset.act==='logout') { await sb.auth.signOut(); }
+  else if (b.dataset.act==='share') { try { await navigator.clipboard.writeText(location.href.split('#')[0]); toast('Link disalin. Siapa saja dengan link bisa melihat.'); } catch { toast('Salin link dari kolom alamat browser.'); } }
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id==='fc') { S.fc=t.value; renderTasks(monthTasks()); }
+  else if (t.id==='fs') { S.fs=t.value; renderTasks(monthTasks()); }
+  else if (t.dataset.st) { try { const p = t.value==='Selesai'?100:undefined; must(await sb.from('tasks').update(p?{status:t.value,progress:p}:{status:t.value}).eq('id',t.dataset.st)); await load(); } catch(err){ fail(err); load(); } }
+  else if (t.dataset.h) { try { const k = {habit_id:t.dataset.h,day:t.dataset.d}; must(t.checked ? await sb.from('habit_logs').insert(k) : await sb.from('habit_logs').delete().match(k)); await load(); } catch(err){ fail(err); load(); } }
+});
+$('q').addEventListener('input', e => { S.q = e.target.value; renderTasks(monthTasks()); });
+
+sb.auth.onAuthStateChange((_ev, session) => { S.user = session?.user || null; if (!S.user) S.edit = false; render(); });
+S.month = today.slice(0,7); fit();
+render(); load();
+</script>
+</body>
+</html>
