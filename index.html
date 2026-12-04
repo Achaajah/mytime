@@ -88,6 +88,9 @@ body.sharing #shareview{display:block}
 .hb tfoot td{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);font-weight:500}
 .rc{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:30px}.rc th{font-weight:400;color:var(--mute);text-align:left;padding:8px;font-size:13px}
 .rc td{padding:10px 8px;border-top:1px solid var(--line)}.rc tr.cur td{background:var(--soft)}.rc .prog{margin:0;min-width:80px}
+.cls{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.cls:first-of-type{border-top:0}
+.cls .tm{font-size:13px;min-width:92px;color:var(--gd);font-weight:500}.cls h4{margin:0 0 3px;font-size:15px;font-weight:500}.cls p{margin:0;font-size:13px;color:var(--mute)}
+.card.now{border-color:var(--g);box-shadow:0 0 0 2px var(--soft)}.card h4.dy{font-size:17px;margin-bottom:6px}
 @media(prefers-reduced-motion:no-preference){.prog i{transition:width .4s}}
 </style>
 </head>
@@ -128,6 +131,12 @@ body.sharing #shareview{display:block}
       <div id="habits"></div>
     </section>
   </div>
+  <section style="margin-top:34px">
+    <h3 class="sec">Jadwal Kuliah</h3>
+    <p class="sub">Jadwal mingguan semester ini.</p>
+    <button class="pill pri" id="addC" hidden style="margin-bottom:14px">+ Tambah mata kuliah</button>
+    <div class="grid" id="classes"></div>
+  </section>
   </div>
   <section id="recap" hidden></section>
 </main>
@@ -150,8 +159,9 @@ const mlab = k => { const [y,m]=k.split('-').map(Number); return {short:MS[m-1]+
 const monthList = () => { const o=[]; for(let k=S.from;k<=S.to;k=addM(k,1)) o.push(k); return o; };
 const CATS = ['Kuliah (Kelompok)','Kuliah (Individu)','HIMTIKA X','Proyek Pribadi'];
 const STAT = ['Belum Mulai','Lagi Dikerjain','Selesai','Tertunda'];
+const DAYF = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
 const DAYS = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
-const S = {from:'2026-12',to:'2027-06',tasks:[],agenda:[],habits:[],logs:[],month:'2026-12',edit:false,user:null,fc:'',fs:'active',q:'',view:'plan'};
+const S = {from:'2026-12',to:'2027-06',tasks:[],agenda:[],habits:[],logs:[],classes:[],month:'2026-12',edit:false,user:null,fc:'',fs:'active',q:'',view:'plan'};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -170,6 +180,7 @@ async function load(){
     sb.from('habits').select('*').order('sort'),
     sb.from('habit_logs').select('*')]);
   if (t.error || a.error || h.error || l.error) { toast('Data belum bisa dimuat. Cek URL dan key Supabase.'); return; }
+  const c = await sb.from('classes').select('*'); S.clsErr = !!c.error; S.classes = c.error ? [] : c.data;
   S.tasks=t.data; S.agenda=a.data; S.habits=h.data; S.logs=l.data; S.loaded=true; fit(); render();
 }
 
@@ -193,7 +204,7 @@ function render(){
   if (S.share) { renderShareView(); return; }
   const rc = S.view==='recap'; $('plan').hidden = rc; $('recap').hidden = !rc; $('h1').textContent = rc ? 'Rekap & Dashboard' : 'Planner Bulanan';
   $('nav').innerHTML = `<button data-view="recap" class="${rc?'on':''}">📊 Rekap</button>` + '<button class="more" data-ext="-6">↑ Bulan sebelumnya</button>' + monthList().map(k=>`<button data-m="${k}" class="${!rc&&k===S.month?'on':''}">${mlab(k).short}</button>`).join('') + '<button class="more" data-ext="6">↓ Bulan berikutnya</button>';
-  $('addT').hidden = $('addA').hidden = $('addH').hidden = !S.edit;
+  $('addT').hidden = $('addA').hidden = $('addH').hidden = $('addC').hidden = !S.edit;
   $('bar').innerHTML =
     (S.user ? `<div class="seg"><button data-mode="view" class="${S.edit?'':'on'}">Mode Lihat</button><button data-mode="edit" class="${S.edit?'on':''}">Mode Edit</button></div>`
             : `<button class="pill" data-act="login">Masuk</button>`) +
@@ -207,7 +218,7 @@ function render(){
   const done = all.filter(t=>t.status==='Selesai').length;
   $('stats').innerHTML = [['Total Tugas',all.length,'Bulan ini'],['Mendesak (H ≤ 3)',urgent,'Butuh perhatianmu'],['Sedang Dikerjakan',doing,(all.length-doing-done)+' tugas belum mulai'],['Sudah Selesai',done,'Sudah dituntaskan'],['Total Agenda',S.agenda.filter(a=>a.day.startsWith(S.month)).length,'Bulan ini']]
     .map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b><span>${s[2]}</span></div>`).join('');
-  renderTasks(all); renderAgenda(); renderHabits();
+  renderTasks(all); renderAgenda(); renderHabits(); renderClasses();
 }
 
 function taskCard(t, ed){
@@ -240,6 +251,17 @@ function renderAgenda(){
   $('agenda').innerHTML = l.length ? l.map(a=>agendaCard(a,S.edit)).join('') : '<div class="empty">Belum ada agenda bulan ini.</div>';
 }
 
+function renderClasses(){
+  const el = $('classes');
+  if (S.clsErr) { el.innerHTML = '<div class="empty">Tabel jadwal kuliah belum dibuat di Supabase. Jalankan SQL dari panduan dulu.</div>'; return; }
+  if (!S.classes.length) { el.innerHTML = `<div class="empty">Belum ada jadwal kuliah. ${S.edit?'Klik “Tambah mata kuliah”.':''}</div>`; return; }
+  const td = DAYF[(new Date().getDay()+6)%7];
+  el.innerHTML = DAYF.map(d=>{
+    const l = S.classes.filter(c=>c.day===d).sort((a,b)=>(a.start_time||'').localeCompare(b.start_time||''));
+    if (!l.length) return '';
+    return `<article class="card ${d===td?'now':''}"><h4 class="dy">${d}${d===td?' · hari ini':''}</h4>${l.map(c=>`<div class="cls"><div class="tm">${esc(c.start_time)}${c.end_time?' – '+esc(c.end_time):''}</div><div style="flex:1;min-width:0"><h4>${esc(c.course)}</h4><p>${[c.room,c.lecturer].filter(Boolean).map(esc).join(' · ')}</p></div>${S.edit?`<button class="ic" data-ec="${c.id}" aria-label="Edit mata kuliah">✎</button>`:''}</div>`).join('')}</article>`;
+  }).join('');
+}
 const mdays = k => { const [y,m]=k.split('-').map(Number); return Array.from({length:new Date(y,m,0).getDate()},(_,i)=>k+'-'+String(i+1).padStart(2,'0')); };
 const elapsed = k => mdays(k).filter(d=>d<=today).length;
 function renderHabits(){
@@ -315,6 +337,13 @@ function habitForm(h){
       : await sb.from('habits').insert({name:o.name, sort:S.habits.length ? Math.max(...S.habits.map(x=>x.sort))+1 : 1})); },
     h ? async () => must(await sb.from('habits').delete().eq('id',h.id)) : null);
 }
+function classForm(c){
+  form(c?'Edit mata kuliah':'Tambah mata kuliah',
+    [{k:'course',l:'Mata kuliah',req:1},{k:'day',l:'Hari',opts:DAYF},{k:'start_time',l:'Jam mulai',type:'time',req:1},{k:'end_time',l:'Jam selesai',type:'time'},{k:'room',l:'Ruang / link'},{k:'lecturer',l:'Dosen'}],
+    c || {day:DAYF[0]},
+    async o => { must(c ? await sb.from('classes').update(o).eq('id',c.id) : await sb.from('classes').insert(o)); },
+    c ? async () => must(await sb.from('classes').delete().eq('id',c.id)) : null);
+}
 function loginForm(){
   form('Masuk', [{k:'email',l:'Email',type:'email',req:1},{k:'password',l:'Password',type:'password',req:1}], {},
     async o => { must(await sb.auth.signInWithPassword(o)); });
@@ -349,6 +378,8 @@ document.addEventListener('click', async e => {
   else if (b.id==='addT') taskForm();
   else if (b.id==='addA') agendaForm();
   else if (b.id==='addH') habitForm();
+  else if (b.id==='addC') classForm();
+  else if (b.dataset.ec) classForm(S.classes.find(c=>c.id===b.dataset.ec));
   else if (b.dataset.eh) habitForm(S.habits.find(h=>h.id===b.dataset.eh));
   else if (b.dataset.act==='login') loginForm();
   else if (b.dataset.act==='logout') { await sb.auth.signOut(); }
