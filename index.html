@@ -80,9 +80,11 @@ body.sharing #shareview{display:block}
 .sh h1{font-size:26px;margin:0}
 .sh a{color:var(--gd)}
 @media(max-width:860px){#shareview{padding:18px 16px 60px}body{flex-direction:column}aside{width:auto;height:auto;position:static;border:0;padding:14px 16px 0}nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav button{width:auto;white-space:nowrap}.who{margin-bottom:10px}main{padding:14px 16px 60px}.two{grid-template-columns:1fr}.hero h2{font-size:24px}}
-.hb{min-width:max-content}.hb th,.hb td{padding:4px 2px;min-width:26px}.hb input{width:16px;height:16px}
-.hb td:first-child,.hb th:first-child{position:sticky;left:0;background:var(--bg);min-width:110px;padding-right:8px;z-index:1}
-.hb .tdy{background:var(--soft);font-weight:600;color:var(--ink)}.hb td:last-child,.hb th:last-child{padding-left:8px;white-space:nowrap}
+.hbw{max-height:460px;overflow-y:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+.hb th{position:sticky;top:0;background:#fff;z-index:1;font-size:13px;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:bottom}
+.hb td{padding:5px 6px}.hb td:first-child,.hb th:first-child{white-space:nowrap;padding-left:14px;text-align:left}
+.hb input{width:18px;height:18px}.hb tr.tdy td{background:var(--soft);font-weight:600}.hb tr.fut td:first-child{color:var(--mute)}
+.hb tfoot td{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);font-weight:500}
 .rc{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:30px}.rc th{font-weight:400;color:var(--mute);text-align:left;padding:8px;font-size:13px}
 .rc td{padding:10px 8px;border-top:1px solid var(--line)}.rc tr.cur td{background:var(--soft)}.rc .prog{margin:0;min-width:80px}
 @media(prefers-reduced-motion:no-preference){.prog i{transition:width .4s}}
@@ -242,14 +244,15 @@ const elapsed = k => mdays(k).filter(d=>d<=today).length;
 function renderHabits(){
   if (!S.habits.length) { $('habits').innerHTML = `<div class="empty">Belum ada habit. ${S.edit?'Klik “Tambah habit” untuk mulai.':'Rie belum menambahkan habit.'}</div>`; return; }
   const days = mdays(S.month), set = new Set(S.logs.map(l=>l.habit_id+'|'+l.day));
-  let tot = 0;
-  const rows = S.habits.map(h=>{
-    const c = days.filter(d=>set.has(h.id+'|'+d)).length; tot += c;
-    return `<tr><td>${esc(h.name)}${S.edit?` <button class="ic" style="width:26px;height:26px;margin-left:6px" data-eh="${h.id}" aria-label="Edit habit">✎</button>`:''}</td>${days.map(d=>`<td class="${d===today?'tdy':''}"><input type="checkbox" data-h="${h.id}" data-d="${d}" ${set.has(h.id+'|'+d)?'checked':''} ${S.edit?'':'disabled'} aria-label="${esc(h.name)} ${d}"></td>`).join('')}<td>${c}/${days.length}</td></tr>`;
-  }).join('');
-  const max = S.habits.length*elapsed(S.month);
-  $('habits').innerHTML = `<div style="overflow-x:auto"><table class="hb"><tr><th></th>${days.map(d=>`<th class="${d===today?'tdy':''}">${+d.slice(8)}</th>`).join('')}<th>Total</th></tr>${rows}</table></div>
-    <p class="sub" style="margin-top:14px">${mlab(S.month).long}: ${tot} checklist dilakukan${max?' dari '+max+' yang seharusnya sampai hari ini ('+Math.round(tot/max*100)+'%)':' (bulan ini belum dimulai)'}.</p>`;
+  const cnt = h => days.filter(d=>d<=today && set.has(h.id+'|'+d)).length;
+  const tot = S.habits.reduce((a,h)=>a+cnt(h),0), max = S.habits.length*elapsed(S.month);
+  const head = S.habits.map(h=>`<th>${esc(h.name)}${S.edit?` <button class="ic" style="width:24px;height:24px" data-eh="${h.id}" aria-label="Edit habit">✎</button>`:''}</th>`).join('');
+  const rows = days.map(d=>{ const dt=new Date(d+'T00:00');
+    return `<tr class="${d===today?'tdy':d>today?'fut':''}"><td>${+d.slice(8)} ${DAYS[(dt.getDay()+6)%7]}</td>${S.habits.map(h=>`<td><input type="checkbox" data-h="${h.id}" data-d="${d}" ${set.has(h.id+'|'+d)?'checked':''} ${S.edit?'':'disabled'} aria-label="${esc(h.name)} ${d}"></td>`).join('')}</tr>`; }).join('');
+  const foot = `<tfoot><tr><td>Total</td>${S.habits.map(h=>`<td>${cnt(h)}/${elapsed(S.month)}</td>`).join('')}</tr></tfoot>`;
+  $('habits').innerHTML = `<div class="hbw"><table class="hb"><thead><tr><th>Tanggal</th>${head}</tr></thead><tbody>${rows}</tbody>${foot}</table></div>
+    <p class="sub" style="margin-top:14px">${mlab(S.month).long}: ${tot} checklist dilakukan${max?' dari '+max+' sampai hari ini ('+Math.round(tot/max*100)+'%)':' (bulan ini belum dimulai)'}.</p>`;
+  const w = $('habits').querySelector('.hbw'), t = w.querySelector('tr.tdy'); if (t) w.scrollTop = Math.max(0, t.offsetTop - 120);
 }
 function renderRecap(){
   const ms = monthList(), hc = S.habits.length;
