@@ -80,6 +80,11 @@ body.sharing #shareview{display:block}
 .sh h1{font-size:26px;margin:0}
 .sh a{color:var(--gd)}
 @media(max-width:860px){#shareview{padding:18px 16px 60px}body{flex-direction:column}aside{width:auto;height:auto;position:static;border:0;padding:14px 16px 0}nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav button{width:auto;white-space:nowrap}.who{margin-bottom:10px}main{padding:14px 16px 60px}.two{grid-template-columns:1fr}.hero h2{font-size:24px}}
+.hb{min-width:max-content}.hb th,.hb td{padding:4px 2px;min-width:26px}.hb input{width:16px;height:16px}
+.hb td:first-child,.hb th:first-child{position:sticky;left:0;background:var(--bg);min-width:110px;padding-right:8px;z-index:1}
+.hb .tdy{background:var(--soft);font-weight:600;color:var(--ink)}.hb td:last-child,.hb th:last-child{padding-left:8px;white-space:nowrap}
+.rc{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:30px}.rc th{font-weight:400;color:var(--mute);text-align:left;padding:8px;font-size:13px}
+.rc td{padding:10px 8px;border-top:1px solid var(--line)}.rc tr.cur td{background:var(--soft)}.rc .prog{margin:0;min-width:80px}
 @media(prefers-reduced-motion:no-preference){.prog i{transition:width .4s}}
 </style>
 </head>
@@ -91,9 +96,10 @@ body.sharing #shareview{display:block}
 </aside>
 <main>
   <header>
-    <h1>Planner Bulanan</h1>
+    <h1 id="h1">Planner Bulanan</h1>
     <div class="bar" id="bar"></div>
   </header>
+  <div id="plan">
   <section class="hero"><small>Agenda · Semester 4</small><h2 id="ht"></h2><div id="hs"></div></section>
   <section class="stats" id="stats"></section>
   <h3 class="sec">Daftar Tugas &amp; Deadline</h3>
@@ -119,6 +125,8 @@ body.sharing #shareview{display:block}
       <div id="habits"></div>
     </section>
   </div>
+  </div>
+  <section id="recap" hidden></section>
 </main>
 <div id="shareview"></div>
 <dialog id="dlg"></dialog>
@@ -140,7 +148,7 @@ const monthList = () => { const o=[]; for(let k=S.from;k<=S.to;k=addM(k,1)) o.pu
 const CATS = ['Kuliah (Kelompok)','Kuliah (Individu)','HIMTIKA X','Proyek Pribadi'];
 const STAT = ['Belum Mulai','Lagi Dikerjain','Selesai','Tertunda'];
 const DAYS = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
-const S = {from:'2026-12',to:'2027-06',tasks:[],agenda:[],habits:[],logs:[],month:'2026-12',edit:false,user:null,fc:'',fs:'active',q:''};
+const S = {from:'2026-12',to:'2027-06',tasks:[],agenda:[],habits:[],logs:[],month:'2026-12',edit:false,user:null,fc:'',fs:'active',q:'',view:'plan'};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -180,12 +188,14 @@ function renderShareView(){
 function render(){
   document.body.classList.toggle('sharing', !!S.share);
   if (S.share) { renderShareView(); return; }
-  $('nav').innerHTML = '<button class="more" data-ext="-6">↑ Bulan sebelumnya</button>' + monthList().map(k=>`<button data-m="${k}" class="${k===S.month?'on':''}">${mlab(k).short}</button>`).join('') + '<button class="more" data-ext="6">↓ Bulan berikutnya</button>';
+  const rc = S.view==='recap'; $('plan').hidden = rc; $('recap').hidden = !rc; $('h1').textContent = rc ? 'Rekap & Dashboard' : 'Planner Bulanan';
+  $('nav').innerHTML = `<button data-view="recap" class="${rc?'on':''}">📊 Rekap</button>` + '<button class="more" data-ext="-6">↑ Bulan sebelumnya</button>' + monthList().map(k=>`<button data-m="${k}" class="${!rc&&k===S.month?'on':''}">${mlab(k).short}</button>`).join('') + '<button class="more" data-ext="6">↓ Bulan berikutnya</button>';
   $('addT').hidden = $('addA').hidden = $('addH').hidden = !S.edit;
   $('bar').innerHTML =
     (S.user ? `<div class="seg"><button data-mode="view" class="${S.edit?'':'on'}">Mode Lihat</button><button data-mode="edit" class="${S.edit?'on':''}">Mode Edit</button></div>`
             : `<button class="pill" data-act="login">Masuk</button>`) +
     (S.user ? `<button class="pill pri" data-act="share">Bagikan</button><button class="pill" data-act="logout">Keluar</button>` : '');
+  if (rc) { renderRecap(); return; }
   const all = monthTasks();
   $('ht').textContent = mlab(S.month).long+', mulai dengan niat baik';
   $('hs').textContent = S.edit ? 'Rapikan yang lama, siapkan langkah baru.' : 'Tampilan publik · Hanya Pipit yang dapat mengubah planner ini.';
@@ -227,21 +237,35 @@ function renderAgenda(){
   $('agenda').innerHTML = l.length ? l.map(a=>agendaCard(a,S.edit)).join('') : '<div class="empty">Belum ada agenda bulan ini.</div>';
 }
 
-function weekDays(){
-  const n = new Date(), mon = new Date(n); mon.setDate(n.getDate()-((n.getDay()+6)%7));
-  return DAYS.map((_,i)=>{ const d=new Date(mon); d.setDate(mon.getDate()+i); return ymd(d); });
-}
+const mdays = k => { const [y,m]=k.split('-').map(Number); return Array.from({length:new Date(y,m,0).getDate()},(_,i)=>k+'-'+String(i+1).padStart(2,'0')); };
+const elapsed = k => mdays(k).filter(d=>d<=today).length;
 function renderHabits(){
   if (!S.habits.length) { $('habits').innerHTML = `<div class="empty">Belum ada habit. ${S.edit?'Klik “Tambah habit” untuk mulai.':'Rie belum menambahkan habit.'}</div>`; return; }
-  const wk = weekDays(), set = new Set(S.logs.map(l=>l.habit_id+'|'+l.day));
+  const days = mdays(S.month), set = new Set(S.logs.map(l=>l.habit_id+'|'+l.day));
   let tot = 0;
   const rows = S.habits.map(h=>{
-    const c = wk.filter(d=>set.has(h.id+'|'+d)).length; tot += c;
-    return `<tr><td>${esc(h.name)}${S.edit?` <button class="ic" style="width:26px;height:26px;margin-left:6px" data-eh="${h.id}" aria-label="Edit habit">✎</button>`:''}</td>${wk.map(d=>`<td><input type="checkbox" data-h="${h.id}" data-d="${d}" ${set.has(h.id+'|'+d)?'checked':''} ${S.edit?'':'disabled'} aria-label="${esc(h.name)} ${d}"></td>`).join('')}<td>${c}/7</td></tr>`;
+    const c = days.filter(d=>set.has(h.id+'|'+d)).length; tot += c;
+    return `<tr><td>${esc(h.name)}${S.edit?` <button class="ic" style="width:26px;height:26px;margin-left:6px" data-eh="${h.id}" aria-label="Edit habit">✎</button>`:''}</td>${days.map(d=>`<td class="${d===today?'tdy':''}"><input type="checkbox" data-h="${h.id}" data-d="${d}" ${set.has(h.id+'|'+d)?'checked':''} ${S.edit?'':'disabled'} aria-label="${esc(h.name)} ${d}"></td>`).join('')}<td>${c}/${days.length}</td></tr>`;
   }).join('');
-  const max = S.habits.length*7;
-  $('habits').innerHTML = `<div style="overflow-x:auto"><table class="hb"><tr><th></th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>Total</th></tr>${rows}</table></div>
-    <p class="sub" style="margin-top:14px">Minggu ini: ${tot} dari ${max} checklist dilakukan${max?' ('+Math.round(tot/max*100)+'%)':''}.</p>`;
+  const max = S.habits.length*elapsed(S.month);
+  $('habits').innerHTML = `<div style="overflow-x:auto"><table class="hb"><tr><th></th>${days.map(d=>`<th class="${d===today?'tdy':''}">${+d.slice(8)}</th>`).join('')}<th>Total</th></tr>${rows}</table></div>
+    <p class="sub" style="margin-top:14px">${mlab(S.month).long}: ${tot} checklist dilakukan${max?' dari '+max+' yang seharusnya sampai hari ini ('+Math.round(tot/max*100)+'%)':' (bulan ini belum dimulai)'}.</p>`;
+}
+function renderRecap(){
+  const ms = monthList(), hc = S.habits.length;
+  const st = k => { const t=S.tasks.filter(x=>x.due.startsWith(k)), ag=S.agenda.filter(x=>x.day.startsWith(k)), el=elapsed(k), mx=hc*el, dn=S.logs.filter(l=>l.day.startsWith(k)&&l.day<=today).length; return {t:t.length, ts:t.filter(x=>x.status==='Selesai').length, ag:ag.length, ags:ag.filter(x=>x.done).length, mx, dn, pct:mx?Math.round(dn/mx*100):null}; };
+  const R = ms.map(k=>[k,st(k)]);
+  const T = R.reduce((a,[,r])=>({t:a.t+r.t,ts:a.ts+r.ts,ag:a.ag+r.ag,mx:a.mx+r.mx,dn:a.dn+r.dn}),{t:0,ts:0,ag:0,mx:0,dn:0});
+  const hp = T.mx?Math.round(T.dn/T.mx*100):0;
+  const stat = (l,v,s) => `<div class="stat"><span>${l}</span><b>${v}</b><span>${s}</span></div>`;
+  const rows = R.map(([k,r])=>`<tr class="${k===today.slice(0,7)?'cur':''}"><td>${mlab(k).short}</td><td>${r.ts}/${r.t}</td><td>${r.ag}</td><td>${r.pct===null?'–':`<div class="prog"><i style="width:${r.pct}%"></i></div>${r.pct}%`}</td></tr>`).join('');
+  const hrows = S.habits.map(h=>{ const ds=S.logs.filter(l=>l.habit_id===h.id&&l.day<=today).length, mx=ms.reduce((a,k)=>a+elapsed(k),0), p=mx?Math.round(ds/mx*100):0; return `<tr><td>${esc(h.name)}</td><td>${ds} hari</td><td><div class="prog"><i style="width:${p}%"></i></div>${p}%</td></tr>`; }).join('');
+  $('recap').innerHTML = `<section class="hero"><small>${mlab(S.from).short} – ${mlab(S.to).short}</small><h2>Perjalananmu sejauh ini</h2></section>
+  <section class="stats">${stat('Total Tugas',T.t,T.ts+' selesai')}${stat('Tugas Selesai',T.t?Math.round(T.ts/T.t*100)+'%':'–','dari semua tugas')}${stat('Total Agenda',T.ag,'seluruh periode')}${stat('Konsistensi Habit',hp+'%',T.dn+' checklist')}</section>
+  <h3 class="sec">Rekap per Bulan</h3><p class="sub">Klik nama bulan di sidebar untuk melihat detailnya.</p>
+  <div style="overflow-x:auto"><table class="rc"><tr><th>Bulan</th><th>Tugas selesai</th><th>Agenda</th><th>Habit</th></tr>${rows}</table></div>
+  <h3 class="sec">Rekap per Habit</h3><p class="sub">Dihitung dari awal periode sampai hari ini.</p>
+  <div style="overflow-x:auto"><table class="rc"><tr><th>Habit</th><th>Total</th><th>Konsistensi</th></tr>${hrows||'<tr><td colspan="3">Belum ada habit.</td></tr>'}</table></div>`;
 }
 
 // ===== Form dialog generik =====
@@ -310,7 +334,8 @@ function shareDialog(){
 // ===== Event =====
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.m) { S.month = b.dataset.m; render(); }
+  if (b.dataset.view) { S.view = b.dataset.view; render(); }
+  else if (b.dataset.m) { S.month = b.dataset.m; S.view = 'plan'; render(); }
   else if (b.dataset.ext) { if (+b.dataset.ext<0) S.from = addM(S.from,-6); else S.to = addM(S.to,6); render(); }
   else if (b.dataset.mode) { S.edit = b.dataset.mode==='edit'; render(); }
   else if (b.dataset.et) taskForm(S.tasks.find(t=>t.id===b.dataset.et));
