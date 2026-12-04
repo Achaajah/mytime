@@ -188,7 +188,7 @@ function render(){
     (S.user ? `<button class="pill pri" data-act="share">Bagikan</button><button class="pill" data-act="logout">Keluar</button>` : '');
   const all = monthTasks();
   $('ht').textContent = mlab(S.month).long+', mulai dengan niat baik';
-  $('hs').textContent = S.edit ? 'Rapikan yang lama, siapkan langkah baru.' : 'Tampilan publik · Hanya Rie yang dapat mengubah planner ini.';
+  $('hs').textContent = S.edit ? 'Rapikan yang lama, siapkan langkah baru.' : 'Tampilan publik · Hanya Pipit yang dapat mengubah planner ini.';
   const urgent = all.filter(t=>t.status!=='Selesai' && dleft(t.due)>=0 && dleft(t.due)<=3).length;
   const doing = all.filter(t=>t.status==='Lagi Dikerjain').length;
   const done = all.filter(t=>t.status==='Selesai').length;
