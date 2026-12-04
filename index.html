@@ -73,7 +73,13 @@ dialog label>*:not(span){display:block;width:100%;margin-top:4px;border:1px soli
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 .row .del{margin-right:auto;color:var(--red)}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;display:none}
-@media(max-width:860px){body{flex-direction:column}aside{width:auto;height:auto;position:static;border:0;padding:14px 16px 0}nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav button{width:auto;white-space:nowrap}.who{margin-bottom:10px}main{padding:14px 16px 60px}.two{grid-template-columns:1fr}.hero h2{font-size:24px}}
+body.sharing aside,body.sharing main{display:none}
+#shareview{display:none;flex:1;min-width:0;padding:28px 34px 60px}
+body.sharing #shareview{display:block}
+.sh{max-width:900px;margin:0 auto}
+.sh h1{font-size:26px;margin:0}
+.sh a{color:var(--gd)}
+@media(max-width:860px){#shareview{padding:18px 16px 60px}body{flex-direction:column}aside{width:auto;height:auto;position:static;border:0;padding:14px 16px 0}nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}nav button{width:auto;white-space:nowrap}.who{margin-bottom:10px}main{padding:14px 16px 60px}.two{grid-template-columns:1fr}.hero h2{font-size:24px}}
 @media(prefers-reduced-motion:no-preference){.prog i{transition:width .4s}}
 </style>
 </head>
@@ -114,6 +120,7 @@ dialog label>*:not(span){display:block;width:100%;margin-top:4px;border:1px soli
     </section>
   </div>
 </main>
+<div id="shareview"></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 
@@ -142,6 +149,7 @@ const dleft = due => Math.round((new Date(due+'T00:00')-new Date(today+'T00:00')
 const fmt = d => { const [y,m,dd]=d.split('-'); return +dd+' '+MS[+m-1]+' '+y; };
 function fit(){ const ks=[...S.tasks.map(t=>t.due),...S.agenda.map(a=>a.day)].map(d=>d.slice(0,7)); ks.push(today.slice(0,7)); for(const k of ks){ if(k<S.from)S.from=k; if(k>S.to)S.to=k; } }
 const toast = t => { const e=$('toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',2600); };
+function parseHash(){ const h=new URLSearchParams(location.hash.slice(1)), v=h.get('v'), m=h.get('m'); S.share = (['agenda','tugas','semua'].includes(v) && /^\d{4}-(0[1-9]|1[0-2])$/.test(m||'')) ? {v,m} : null; if (!S.share) document.title='MY TIME · HiAgenda'; }
 const fail = (e, msg) => { console.error(e); toast(msg || 'Gagal menyimpan. Coba lagi.'); };
 
 async function load(){
@@ -151,12 +159,27 @@ async function load(){
     sb.from('habits').select('*').order('sort'),
     sb.from('habit_logs').select('*')]);
   if (t.error || a.error || h.error || l.error) { toast('Data belum bisa dimuat. Cek URL dan key Supabase.'); return; }
-  S.tasks=t.data; S.agenda=a.data; S.habits=h.data; S.logs=l.data; fit(); render();
+  S.tasks=t.data; S.agenda=a.data; S.habits=h.data; S.logs=l.data; S.loaded=true; fit(); render();
 }
 
 function monthTasks(){ return S.tasks.filter(t=>t.due.startsWith(S.month)); }
 
+function renderShareView(){
+  const {v,m} = S.share, el = $('shareview');
+  if (!S.loaded) { el.innerHTML = '<div class="sh"><div class="brand">MY TIME</div><p class="sub">Memuat…</p></div>'; return; }
+  const ag = S.agenda.filter(a=>a.day.startsWith(m)), tk = S.tasks.filter(t=>t.due.startsWith(m));
+  const title = (v==='agenda'?'Agenda':v==='tugas'?'Tugas & Deadline':'Agenda & Tugas')+' · '+mlab(m).long+' '+m.slice(0,4);
+  document.title = title+' · HiAgenda';
+  let h = `<div class="sh"><div class="brand">MY TIME</div><h1>${esc(title)}</h1>`;
+  if (v!=='tugas') h += '<h3 class="sec" style="margin:18px 0 12px">Agenda</h3>' + (ag.length ? ag.map(a=>agendaCard(a,false)).join('') : '<div class="empty">Belum ada agenda.</div>');
+  if (v!=='agenda') h += '<h3 class="sec" style="margin:26px 0 12px">Tugas &amp; Deadline</h3><div class="grid">' + (tk.length ? tk.map(t=>taskCard(t,false)).join('') : '<div class="empty">Belum ada tugas.</div>') + '</div>';
+  if (S.user) h += '<p class="sub" style="margin-top:24px"><a href="#">← Kembali ke planner</a></p>';
+  el.innerHTML = h + '</div>';
+}
+
 function render(){
+  document.body.classList.toggle('sharing', !!S.share);
+  if (S.share) { renderShareView(); return; }
   $('nav').innerHTML = '<button class="more" data-ext="-6">↑ Bulan sebelumnya</button>' + monthList().map(k=>`<button data-m="${k}" class="${k===S.month?'on':''}">${mlab(k).short}</button>`).join('') + '<button class="more" data-ext="6">↓ Bulan berikutnya</button>';
   $('addT').hidden = $('addA').hidden = $('addH').hidden = !S.edit;
   $('bar').innerHTML =
@@ -165,7 +188,7 @@ function render(){
     (S.user ? `<button class="pill pri" data-act="share">Bagikan</button><button class="pill" data-act="logout">Keluar</button>` : '');
   const all = monthTasks();
   $('ht').textContent = mlab(S.month).long+', mulai dengan niat baik';
-  $('hs').textContent = S.edit ? 'Rapikan yang lama, siapkan langkah baru.' : 'Tampilan publik · Hanya Pipit yang dapat mengubah planner ini.';
+  $('hs').textContent = S.edit ? 'Rapikan yang lama, siapkan langkah baru.' : 'Tampilan publik · Hanya Rie yang dapat mengubah planner ini.';
   const urgent = all.filter(t=>t.status!=='Selesai' && dleft(t.due)>=0 && dleft(t.due)<=3).length;
   const doing = all.filter(t=>t.status==='Lagi Dikerjain').length;
   const done = all.filter(t=>t.status==='Selesai').length;
@@ -174,31 +197,34 @@ function render(){
   renderTasks(all); renderAgenda(); renderHabits();
 }
 
+function taskCard(t, ed){
+    const d = dleft(t.due), hl = d>=0 ? 'H−'+d : 'Lewat '+(-d)+' hari';
+    return `<article class="card"><div class="top"><span class="chip">${esc(t.category)}</span>${ed?`<button class="ic" data-et="${t.id}" aria-label="Edit tugas">✎</button>`:''}</div>
+    <h4>${esc(t.name)}</h4>
+    <div class="meta"><span>${fmt(t.due)}</span><span class="h ${d<=3&&t.status!=='Selesai'?'u':''}">${hl}</span></div>
+    <div class="st">${ed?`<select data-st="${t.id}" aria-label="Status">${STAT.map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select>`:`<span class="badge">${esc(t.status)}</span>`}<span>${t.progress}%</span></div>
+    <div class="prog"><i style="width:${t.progress}%"></i></div>
+    <div class="note">${esc(t.note)}</div></article>`;
+  }
+function agendaCard(a, ed){
+    const dt = new Date(a.day+'T00:00');
+    return `<div class="ag"><div class="d">${dt.getDate()}<small>${DAYS[(dt.getDay()+6)%7]}</small></div>
+    <div style="flex:1"><h4>${esc(a.title)}</h4><p>${esc(a.kind)} · ${esc(a.priority)}${a.time?' · '+esc(a.time):''}${a.place?' · '+esc(a.place):''}</p></div>
+    ${ed?`<button class="ic" data-ea="${a.id}" aria-label="Edit agenda">✎</button>`:(a.done?'<span class="badge">Selesai</span>':'')}</div>`;
+  }
+
 function renderTasks(all){
   $('fc').innerHTML = '<option value="">Semua kategori</option>'+CATS.map(c=>`<option ${S.fc===c?'selected':''}>${esc(c)}</option>`).join('');
   $('fs').innerHTML = [['active','Tugas aktif'],['','Semua status'],...STAT.map(s=>[s,s])].map(o=>`<option value="${o[0]}" ${S.fs===o[0]?'selected':''}>${o[1]}</option>`).join('');
   const q = S.q.toLowerCase();
   const list = all.filter(t => (!S.fc||t.category===S.fc) && (S.fs==='active' ? t.status!=='Selesai' : !S.fs||t.status===S.fs) && (!q||(t.name+' '+t.note).toLowerCase().includes(q)));
   $('tsub').textContent = all.length+' tugas · '+all.filter(t=>t.status==='Lagi Dikerjain').length+' dikerjakan · '+all.filter(t=>t.status==='Belum Mulai').length+' belum mulai';
-  $('tasks').innerHTML = list.length ? list.map(t=>{
-    const d = dleft(t.due), hl = d>=0 ? 'H−'+d : 'Lewat '+(-d)+' hari';
-    return `<article class="card"><div class="top"><span class="chip">${esc(t.category)}</span>${S.edit?`<button class="ic" data-et="${t.id}" aria-label="Edit tugas">✎</button>`:''}</div>
-    <h4>${esc(t.name)}</h4>
-    <div class="meta"><span>${fmt(t.due)}</span><span class="h ${d<=3&&t.status!=='Selesai'?'u':''}">${hl}</span></div>
-    <div class="st">${S.edit?`<select data-st="${t.id}" aria-label="Status">${STAT.map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select>`:`<span class="badge">${esc(t.status)}</span>`}<span>${t.progress}%</span></div>
-    <div class="prog"><i style="width:${t.progress}%"></i></div>
-    <div class="note">${esc(t.note)}</div></article>`;
-  }).join('') : `<div class="empty">${all.length?'Tidak ada tugas yang cocok dengan filter.':'Belum ada tugas bulan ini. Ruang baru untuk rencana yang baik.'}</div>`;
+  $('tasks').innerHTML = list.length ? list.map(t=>taskCard(t,S.edit)).join('') : `<div class="empty">${all.length?'Tidak ada tugas yang cocok dengan filter.':'Belum ada tugas bulan ini. Ruang baru untuk rencana yang baik.'}</div>`;
 }
 
 function renderAgenda(){
   const l = S.agenda.filter(a=>a.day.startsWith(S.month));
-  $('agenda').innerHTML = l.length ? l.map(a=>{
-    const dt = new Date(a.day+'T00:00');
-    return `<div class="ag"><div class="d">${dt.getDate()}<small>${DAYS[(dt.getDay()+6)%7]}</small></div>
-    <div style="flex:1"><h4>${esc(a.title)}</h4><p>${esc(a.kind)} · ${esc(a.priority)}${a.time?' · '+esc(a.time):''}${a.place?' · '+esc(a.place):''}</p></div>
-    ${S.edit?`<button class="ic" data-ea="${a.id}" aria-label="Edit agenda">✎</button>`:(a.done?'<span class="badge">Selesai</span>':'')}</div>`;
-  }).join('') : '<div class="empty">Belum ada agenda bulan ini.</div>';
+  $('agenda').innerHTML = l.length ? l.map(a=>agendaCard(a,S.edit)).join('') : '<div class="empty">Belum ada agenda bulan ini.</div>';
 }
 
 function weekDays(){
@@ -228,11 +254,12 @@ function form(title, fields, vals, onSave, onDel){
       : f.type==='area' ? `<textarea name="${f.k}" rows="2">${esc(v)}</textarea>`
       : `<input name="${f.k}" type="${f.type||'text'}" value="${esc(v)}" ${f.req?'required':''}>`;
     return `<label><span>${esc(f.l)}</span>${inp}</label>`;}).join('')}
-    <div class="row">${onDel?'<button type="button" class="pill del" id="fdel">Hapus</button>':''}<button type="button" class="pill" id="fno">Batal</button><button class="pill pri">Simpan</button></div></form>`;
+    <p id="ferr" role="alert" style="color:var(--red);font-size:13px;margin:0 0 8px;overflow-wrap:anywhere"></p><div class="row">${onDel?'<button type="button" class="pill del" id="fdel">Hapus</button>':''}<button type="button" class="pill" id="fno">Batal</button><button class="pill pri">Simpan</button></div></form>`;
   const f = d.querySelector('form');
-  f.onsubmit = async e => { e.preventDefault(); const o = Object.fromEntries(new FormData(f)); try { await onSave(o); d.close(); await load(); toast('Tersimpan'); } catch(err){ fail(err); } };
+  const showErr = (err, btn, label) => { console.error(err); $('ferr').textContent = 'Gagal: ' + (err.message || err) + (err.code ? ' (kode ' + err.code + ')' : ''); if (btn) { btn.disabled = false; btn.textContent = label; } };
+  f.onsubmit = async e => { e.preventDefault(); const btn = f.querySelector('button:not([type=button])'); const o = Object.fromEntries(new FormData(f)); $('ferr').textContent = ''; btn.disabled = true; btn.textContent = 'Menyimpan…'; try { await onSave(o); d.close(); await load(); toast('Tersimpan'); } catch(err){ showErr(err, btn, 'Simpan'); } };
   $('fno').onclick = () => d.close();
-  if (onDel) $('fdel').onclick = async () => { if(!confirm('Hapus item ini? Tidak bisa dibatalkan.')) return; try { await onDel(); d.close(); await load(); toast('Terhapus'); } catch(err){ fail(err); } };
+  if (onDel) $('fdel').onclick = async () => { if(!confirm('Hapus item ini? Tidak bisa dibatalkan.')) return; try { await onDel(); d.close(); await load(); toast('Terhapus'); } catch(err){ showErr(err); } };
   d.showModal();
 }
 const must = r => { if (r.error) throw r.error; };
@@ -264,6 +291,22 @@ function loginForm(){
     async o => { must(await sb.auth.signInWithPassword(o)); });
 }
 
+// ===== Bagikan: pilih tampilan, lalu bagikan link yang langsung membuka tampilan itu =====
+function shareDialog(){
+  const d = $('dlg');
+  d.innerHTML = `<form method="dialog"><h3>Bagikan tampilan</h3>
+    <label><span>Yang ditampilkan</span><select id="shv"><option value="agenda">Agenda</option><option value="tugas">Tugas &amp; deadline</option><option value="semua">Agenda + tugas</option></select></label>
+    <label><span>Bulan</span><select id="shm">${monthList().map(k=>`<option value="${k}" ${k===S.month?'selected':''}>${mlab(k).short}</option>`).join('')}</select></label>
+    <p class="sub" style="font-size:13px">Yang membuka link ini langsung melihat tampilan itu saja, tanpa bisa mengedit.</p>
+    <div class="row"><button type="button" class="pill" id="shno">Tutup</button><button type="button" class="pill" id="shcopy">Salin link</button><button type="button" class="pill pri" id="shsend">Bagikan</button></div></form>`;
+  const get = () => { const v=$('shv').value, m=$('shm').value; return { url: location.href.split('#')[0]+'#v='+v+'&m='+m, title: {agenda:'Agenda',tugas:'Tugas & deadline',semua:'Agenda & tugas'}[v]+' '+mlab(m).long+' '+m.slice(0,4) }; };
+  const copy = async g => { try { await navigator.clipboard.writeText(g.url); toast('Link tampilan disalin.'); d.close(); } catch { toast('Gagal menyalin link.'); } };
+  $('shno').onclick = () => d.close();
+  $('shcopy').onclick = () => copy(get());
+  $('shsend').onclick = async () => { const g = get(); try { if (navigator.share) { await navigator.share({title:g.title, text:g.title, url:g.url}); d.close(); } else await copy(g); } catch (err) { if (err.name !== 'AbortError') toast('Gagal membagikan.'); } };
+  d.showModal();
+}
+
 // ===== Event =====
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -278,7 +321,7 @@ document.addEventListener('click', async e => {
   else if (b.dataset.eh) habitForm(S.habits.find(h=>h.id===b.dataset.eh));
   else if (b.dataset.act==='login') loginForm();
   else if (b.dataset.act==='logout') { await sb.auth.signOut(); }
-  else if (b.dataset.act==='share') { try { await navigator.clipboard.writeText(location.href.split('#')[0]); toast('Link disalin. Siapa saja dengan link bisa melihat.'); } catch { toast('Salin link dari kolom alamat browser.'); } }
+  else if (b.dataset.act==='share') shareDialog();
 });
 document.addEventListener('change', async e => {
   const t = e.target;
@@ -290,7 +333,8 @@ document.addEventListener('change', async e => {
 $('q').addEventListener('input', e => { S.q = e.target.value; renderTasks(monthTasks()); });
 
 sb.auth.onAuthStateChange((_ev, session) => { S.user = session?.user || null; if (!S.user) S.edit = false; render(); });
-S.month = today.slice(0,7); fit();
+S.month = today.slice(0,7); fit(); parseHash();
+addEventListener('hashchange', () => { parseHash(); render(); });
 render(); load();
 </script>
 </body>
